@@ -4,9 +4,9 @@
 
 ## ドキュメントサイト
 
-サイトのソースは [`docs/index.qmd`](docs/index.qmd) からたどれます。ローカルで表示するには、Quarto をインストールし、リポジトリのルートで `quarto preview docs` を実行します。
+[公開ドキュメントサイト](https://maple60.github.io/leaf-margin-teeth/)では、導入、計測、出力の手順を確認できます。ローカルで表示するには、Quarto をインストールし、リポジトリのルートで `quarto preview docs` を実行します。
 
-GitHub Pages で公開する場合は、リポジトリの Pages 設定で公開元を [GitHub Actions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site#configuring-a-custom-github-actions-workflow) に設定します。`main` のドキュメント更新時にサイトがビルドされます。
+`main` のドキュメント更新時に、GitHub Actions がサイトをビルドして GitHub Pages に公開します。
 
 ## 起動
 
@@ -23,10 +23,12 @@ uv run napari -w leaf-margin-teeth
 
 ```yaml
 input:
-  directory: "~/Dropbox/GitHub/phd-thesis/data/images/raw/cleared"
+  directory: "./docs/examples"
 ```
 
 ## 1枚の葉を測る
+
+試用には [公開サンプル画像 S0187.jpg](docs/examples/S0187.jpg)（300 dpi）を使えます。出典と複数の葉が写った画像の扱いは [操作ガイド](docs/workflow.qmd) に記載しています。
 
 1. ドックから画像を開きます。ドラッグで開いた画像は「選択中の画像で開始」を押します。
 2. 画像上をドラッグして葉全体を矩形で囲み、「大津法でマスク作成」を押します。水色の半透明部分が採用された葉です。
@@ -56,3 +58,7 @@ input:
 ```powershell
 uv run pytest -p no:napari
 ```
+
+## ライセンス
+
+ソフトウェアは [BSD 3-Clause](LICENSE) です。サンプル画像は [Dryad データセット](https://doi.org/10.5061/dryad.6t1g1jxdh) に由来し、CC0 1.0 で配布されています。
