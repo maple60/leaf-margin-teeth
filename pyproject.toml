@@ -6,6 +6,8 @@ build-backend = "setuptools.build_meta"
 name = "leaf-margin-teeth"
 version = "0.1.0"
 requires-python = ">=3.12"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 dependencies = ["napari", "numpy", "scipy", "scikit-image", "pillow", "pyyaml", "qtpy"]
 
 [project.entry-points."napari.manifest"]
