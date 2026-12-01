@@ -118,6 +118,8 @@ def test_dock_layers_and_resume(tmp_path, monkeypatch):
     # ViewerModel は実際の napari レイヤーを使い、GPU なしでも編集を検証できる。
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     from napari.components import ViewerModel
+    from qtpy.QtCore import Qt
+    from qtpy.QtTest import QTest
     from qtpy.QtWidgets import QApplication
     from leaf_margin_teeth._widget import LeafWidget
 
@@ -149,6 +151,7 @@ def test_dock_layers_and_resume(tmp_path, monkeypatch):
     assert w.layers["roi"].mode == "add_rectangle"
     assert not w.layers["mask"].data.any()
     assert dock.threshold_value.text() == "—"
+    assert not dock.threshold_value.isEnabled()
     check_next_button()
     dock.otsu_button.click()
     assert not w.mask_ready
@@ -172,6 +175,17 @@ def test_dock_layers_and_resume(tmp_path, monkeypatch):
     assert dock.threshold.value() == automatic_threshold
     dock.threshold.setSliderDown(False)
     assert dock.threshold.value() == 100
+    dock.show()
+    dock.buttons["mask_options"].setChecked(True)
+    assert dock.threshold_value.isEnabled()
+    input_field = dock.threshold_value.lineEdit()
+    input_field.setFocus()
+    input_field.selectAll()
+    QTest.keyClicks(input_field, "110")
+    assert dock.threshold.value() == 100
+    QTest.keyClick(input_field, Qt.Key.Key_Return)
+    assert dock.threshold.value() == 110
+    assert dock.threshold_value.value() == 110
     check_next_button("landmarks")
     w.edit("landmarks")
     assert w.viewer.layers.selection.active is w.layers["landmarks"]
@@ -203,7 +217,7 @@ def test_dock_layers_and_resume(tmp_path, monkeypatch):
     dock.config["display"]["point_opacity"] = 0.55
     w.load(*resume(tmp_path / "output" / "leaf"))
     assert w.layers["mask"].opacity == pytest.approx(0.65)
-    assert dock.threshold_value.text() == "100"
+    assert dock.threshold_value.text() == "110"
     check_next_button("teeth")
     w.calculate()
     for name in ("landmarks", "teeth", "minor_teeth", "sinuses"):

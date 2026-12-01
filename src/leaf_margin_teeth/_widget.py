@@ -7,6 +7,7 @@ from qtpy.QtWidgets import (
     QLabel,
     QPushButton,
     QSlider,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -60,13 +61,13 @@ class LeafWidget(QWidget):
         self.threshold = QSlider(Qt.Orientation.Horizontal)
         self.threshold.setRange(0, 255)
         self.threshold.setTracking(False)
-        self.threshold_value = QLabel("—")
-        self.threshold_value.setAlignment(
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-        )
-        self.threshold_value.setMinimumWidth(
-            self.threshold_value.fontMetrics().horizontalAdvance("000")
-        )
+        self.threshold_value = QSpinBox()
+        self.threshold_value.setRange(self.threshold.minimum(), self.threshold.maximum())
+        self.threshold_value.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.threshold_value.setSpecialValueText("—")
+        self.threshold_value.setKeyboardTracking(False)
+        self.threshold_value.setAccessibleName(self.t("threshold"))
+        self.threshold_value.valueChanged.connect(self.threshold.setValue)
         self.threshold.sliderMoved.connect(self._show_threshold)
         self.threshold.valueChanged.connect(self._show_threshold)
         self.threshold.valueChanged.connect(
@@ -97,7 +98,7 @@ class LeafWidget(QWidget):
             button("measure", w.calculate),
             button("save", lambda: w.calculate(True)),
         ]
-        for btn in [self.roi_button, self.otsu_button, self.threshold, *self.actions]:
+        for btn in [self.roi_button, self.otsu_button, self.threshold, self.threshold_value, *self.actions]:
             btn.setEnabled(False)
         self.status = QLabel()
         self.status.setWordWrap(True)
@@ -171,6 +172,7 @@ class LeafWidget(QWidget):
             for key, button in self.buttons.items():
                 button.setText(self.t(key))
             self.threshold_label.setText(self.t("threshold"))
+            self.threshold_value.setAccessibleName(self.t("threshold"))
             self.guide.setText(self.t(self._guide_key))
         for key, names in (
             ("mask_opacity", ("mask",)),
@@ -187,7 +189,9 @@ class LeafWidget(QWidget):
         self.status.setText(self.t("settings_saved"))
 
     def _show_threshold(self, value):
-        self.threshold_value.setText("—" if value is None else str(value))
+        with QSignalBlocker(self.threshold_value):
+            self.threshold_value.setSpecialValueText("—" if value is None else "")
+            self.threshold_value.setValue(self.threshold.minimum() if value is None else value)
 
     def set_threshold(self, value):
         with QSignalBlocker(self.threshold):
@@ -203,5 +207,5 @@ class LeafWidget(QWidget):
             self.status.setText(self.t(key) + " " + detail)
         for btn in (self.roi_button, self.otsu_button):
             btn.setEnabled(self.workflow.path is not None)
-        for btn in [self.threshold, *self.actions]:
+        for btn in [self.threshold, self.threshold_value, *self.actions]:
             btn.setEnabled(self.workflow.mask_ready)
