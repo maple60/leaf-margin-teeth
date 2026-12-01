@@ -1,4 +1,6 @@
 import csv
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from npe2 import PluginManifest
@@ -114,25 +116,28 @@ def test_edit_settings(tmp_path, monkeypatch):
     app.processEvents()
 
 
-def test_dock_layers_and_resume(tmp_path, monkeypatch):
+@pytest.mark.parametrize("plugin_proxy", [False, True])
+def test_dock_layers_and_resume(tmp_path, monkeypatch, plugin_proxy):
     # ViewerModel は実際の napari レイヤーを使い、GPU なしでも編集を検証できる。
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     from napari.components import ViewerModel
+    from napari.utils._proxies import PublicOnlyProxy
     from qtpy.QtCore import Qt
     from qtpy.QtTest import QTest
     from qtpy.QtWidgets import QApplication
     from leaf_margin_teeth._widget import LeafWidget
 
     app = QApplication.instance() or QApplication([])
-    dock = LeafWidget(ViewerModel())
+    viewer = ViewerModel()
+    dock = LeafWidget(PublicOnlyProxy(viewer) if plugin_proxy else viewer)
     w = dock.workflow
 
-    def check_next_button(*expected):
+    def check_active_tool(*expected):
         assert tuple(
-            key for key, button in dock.buttons.items() if button.property("nextAction")
+            key for key, button in dock.buttons.items() if button.property("activeTool")
         ) == expected
 
-    check_next_button("open")
+    check_active_tool()
     mask, marks, tips = leaf()
     path = tmp_path / "leaf.png"
     Image.fromarray(np.where(mask, 35, 245).astype("uint8")).save(path)
@@ -143,30 +148,36 @@ def test_dock_layers_and_resume(tmp_path, monkeypatch):
     PluginManager.instance().discover()
     image_layer = w.viewer.open(str(path))[0]
     assert dock.use_image.isEnabled()
-    check_next_button("use_image")
+    check_active_tool()
     dock.use_image.click()
-    assert w.layers["image"] is image_layer
+    assert w.layers["image"] == image_layer
     assert w.layers["mask"].opacity == pytest.approx(dock.config["display"]["mask_opacity"])
-    assert w.viewer.layers.selection.active is w.layers["roi"]
+    assert w.viewer.layers.selection.active == w.layers["roi"]
     assert w.layers["roi"].mode == "add_rectangle"
     assert not w.layers["mask"].data.any()
     assert dock.threshold_value.text() == "—"
     assert not dock.threshold_value.isEnabled()
-    check_next_button()
+    check_active_tool("roi")
     dock.otsu_button.click()
     assert not w.mask_ready
     rectangle = np.array([[8, 17], [8, 100], [112, 100], [112, 17]])
     w.layers["roi"].add_rectangles(rectangle)
-    check_next_button("otsu")
+    check_active_tool("roi")
+    assert dock.guide.text() == dock.t("guide_roi_ready")
+    w.layers["roi"].mode = "pan_zoom"
+    check_active_tool("roi")
+    w.layers["roi"].mode = "add_rectangle"
+    check_active_tool("roi")
     w.layers["roi"].add_rectangles(rectangle + 1)
-    check_next_button()
+    check_active_tool("roi")
     w.layers["roi"].selected_data = {1}
     w.layers["roi"].remove_selected()
-    check_next_button("otsu")
+    check_active_tool("roi")
     dock.otsu_button.click()
-    assert w.viewer.layers.selection.active is w.layers["mask"]
+    assert w.viewer.layers.selection.active == w.layers["mask"]
     assert w.layers["mask"].mode == "erase"
     assert w.layers["mask"].data.any()
+    check_active_tool("mask_options")
     automatic_threshold = dock.threshold.value()
     assert dock.threshold_value.text() == str(automatic_threshold)
     dock.threshold.setSliderDown(True)
@@ -177,6 +188,7 @@ def test_dock_layers_and_resume(tmp_path, monkeypatch):
     assert dock.threshold.value() == 100
     dock.show()
     dock.buttons["mask_options"].setChecked(True)
+    check_active_tool("edit_mask")
     assert dock.threshold_value.isEnabled()
     input_field = dock.threshold_value.lineEdit()
     input_field.setFocus()
@@ -186,39 +198,48 @@ def test_dock_layers_and_resume(tmp_path, monkeypatch):
     QTest.keyClick(input_field, Qt.Key.Key_Return)
     assert dock.threshold.value() == 110
     assert dock.threshold_value.value() == 110
-    check_next_button("landmarks")
+    check_active_tool("edit_mask")
+    dock.buttons["seed"].click()
+    check_active_tool("seed")
+    assert dock.guide.text() == dock.t("guide_seed")
+    w._pick_callback(image_layer, SimpleNamespace(position=(40, 50)))
+    check_active_tool("edit_mask")
     w.edit("landmarks")
-    assert w.viewer.layers.selection.active is w.layers["landmarks"]
+    assert w.viewer.layers.selection.active == w.layers["landmarks"]
     assert w.layers["landmarks"].mode == "add"
     for count in range(4):
         w.layers["landmarks"].data = marks[:count]
         assert dock.guide.text() == dock.t(f"guide_landmarks{count}")
-        check_next_button(*(("teeth",) if count >= 2 else ()))
+        check_active_tool("landmarks")
     w.edit("teeth")
     assert dock.guide.text() == dock.t("guide_teeth")
     assert all(button.isEnabled() for button in dock.actions)
-    check_next_button("measure")
+    check_active_tool("teeth")
+    w.viewer.layers.selection.active = w.layers["minor_teeth"]
+    check_active_tool("minor_teeth")
+    w.viewer.layers.selection.active = w.layers["teeth"]
+    check_active_tool("teeth")
     w.layers["landmarks"].data = marks[[1, 0, 2]]
     w.calculate()
     assert dock.guide.text() == dock.t("guide_review_no_notches")
-    check_next_button("save")
+    check_active_tool("teeth")
     w.layers["teeth"].data = tips
-    check_next_button("measure")
+    check_active_tool("teeth")
     w.calculate()
-    check_next_button("save")
+    check_active_tool()
     sinuses = w.layers["sinuses"]
     assert sinuses.mode == "select"
     points = sinuses.data.copy()
     points[0, 1] += 2
     sinuses.data = points
     w.calculate(True)
-    check_next_button("open")
+    check_active_tool()
     dock.config["display"]["mask_opacity"] = 0.65
     dock.config["display"]["point_opacity"] = 0.55
     w.load(*resume(tmp_path / "output" / "leaf"))
     assert w.layers["mask"].opacity == pytest.approx(0.65)
     assert dock.threshold_value.text() == "110"
-    check_next_button("teeth")
+    check_active_tool("landmarks")
     w.calculate()
     for name in ("landmarks", "teeth", "minor_teeth", "sinuses"):
         layer = w.layers[name]

@@ -31,6 +31,7 @@ class Workflow:
         self.layers = {}
         self.path = None
         self.mask_ready = False
+        self._pick_callback = None
 
     def open(self):
         directory = self.dock.config["input"]["directory"]
@@ -53,7 +54,7 @@ class Workflow:
 
     def use_selected_image(self):
         layer = self.selected_image()
-        if layer is self.layers.get("image") and layer is not None:
+        if layer is not None and layer == self.layers.get("image"):
             self.edit("mask" if self.mask_ready else "roi")
         elif layer is not None:
             self.load(Path(layer.source.path), image_layer=layer)
@@ -62,6 +63,7 @@ class Workflow:
         config = state["settings"] if state else self.dock.config
         image, dpi, source = read_image(path, config["scale"]["default_dpi"])
         sha = digest(path)
+        self._cancel_pick()
         for layer in self.layers.values():
             if layer in self.viewer.layers:
                 self.viewer.layers.remove(layer)
@@ -121,6 +123,7 @@ class Workflow:
         self.viewer.layers.selection.active = layer
         layer.mode = {"roi": "add_rectangle", "damage": "add_polygon", "mask": "erase"}.get(name, "add")
         self.dock.update_guide()
+        self.dock.update_active_tool()
 
     def set_mask(self, mask, threshold):
         self.mask_ready = True
@@ -149,20 +152,30 @@ class Workflow:
         self.set_mask(mask, value)
         self.edit("mask")
 
+    @property
+    def picking_leaf_component(self):
+        return self._pick_callback is not None
+
+    def _cancel_pick(self):
+        if self._pick_callback is not None:
+            self.layers["image"].mouse_drag_callbacks.remove(self._pick_callback)
+            self._pick_callback = None
+
     def pick(self):
+        self._cancel_pick()
         layer = self.layers["image"]
         self.viewer.layers.selection.active = layer
         self.dock.set_guide("guide_seed")
 
         def clicked(layer, event):
-            layer.mouse_drag_callbacks.remove(clicked)
+            self._cancel_pick()
+            self.dock.update_active_tool()
             self.seed = list(map(float, layer.world_to_data(event.position)[-2:]))
             self.dock.run(lambda: self.remask(self.dock.threshold.value()))
 
-        layer.mouse_drag_callbacks[:] = [
-            cb for cb in layer.mouse_drag_callbacks if cb.__name__ != "clicked"
-        ]
+        self._pick_callback = clicked
         layer.mouse_drag_callbacks.append(clicked)
+        self.dock.update_active_tool()
 
     def calculate(self, export=False):
         mask = self.layers["mask"].data.astype(bool)
@@ -252,9 +265,9 @@ class Workflow:
             message += "\n" + point + " — " + self.dock.t(reason)
         self.dock.status.setText(message)
         if export:
-            self.dock.set_guide("guide_saved", "open")
+            self.dock.set_guide("guide_saved")
         else:
-            self.dock.set_guide("guide_review" if rows else "guide_review_no_notches", "save")
+            self.dock.set_guide("guide_review" if rows else "guide_review_no_notches")
 
     def restore(self):
         folder = QFileDialog.getExistingDirectory(self.dock, self.dock.t("resume"))

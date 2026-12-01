@@ -18,11 +18,21 @@ from .widgets.settings_dialog import SettingsDialog
 from .widgets.workflow import Workflow
 
 
-NEXT_ACTION_STYLE = (
-    'QPushButton[nextAction="true"]:enabled {'
+ACTIVE_TOOL_STYLE = (
+    'QPushButton[activeTool="true"]:enabled {'
     ' border: 2px solid #4ba3ff; background-color: rgba(75, 163, 255, 40);'
     ' font-weight: 600; }'
 )
+
+# プラグインでは同じレイヤーにも別々のプロキシが返るため、比較には == を使う。
+EDIT_TOOLS = {
+    "roi": "roi",
+    "mask": "edit_mask",
+    "landmarks": "landmarks",
+    "teeth": "teeth",
+    "minor_teeth": "minor_teeth",
+    "damage": "damage",
+}
 
 
 class LeafWidget(QWidget):
@@ -31,8 +41,8 @@ class LeafWidget(QWidget):
         self.config = settings()
         self.workflow = w = Workflow(self, napari_viewer)
         self.buttons = {}
-        self._next_button = None
-        self.setStyleSheet(NEXT_ACTION_STYLE)
+        self._active_button = None
+        self.setStyleSheet(ACTIVE_TOOL_STYLE)
         layout = QVBoxLayout(self)
         self.guide = QLabel()
         self.guide.setWordWrap(True)
@@ -88,6 +98,7 @@ class LeafWidget(QWidget):
         layout.addWidget(options)
         options.hide()
         toggle.toggled.connect(options.setVisible)
+        toggle.toggled.connect(self.update_active_tool)
         self.actions = [
             button("seed", w.pick, controls),
             button("edit_mask", lambda: w.edit("mask"), controls),
@@ -109,53 +120,69 @@ class LeafWidget(QWidget):
     def update_image_button(self, event=None):
         self.use_image.setEnabled(self.workflow.selected_image() is not None)
         self.update_guide()
+        self.update_active_tool()
 
     def update_guide(self, event=None):
         w = self.workflow
         active = w.viewer.layers.selection.active
-        if w.selected_image() is not None and active is not w.layers.get("image"):
-            return self.set_guide("guide_selected", "use_image")
+        if w.selected_image() is not None and active != w.layers.get("image"):
+            return self.set_guide("guide_selected")
         if w.path is None:
-            return self.set_guide("guide_open", "open")
+            return self.set_guide("guide_open")
 
         roi = w.layers.get("roi")
-        if not w.mask_ready or (roi is not None and active is roi):
+        if not w.mask_ready or (roi is not None and active == roi):
             if w.has_roi_rectangle():
-                return self.set_guide("guide_roi_ready", "otsu")
-            if roi is not None and active is not roi:
-                return self.set_guide("guide_select_roi", "roi")
+                return self.set_guide("guide_roi_ready")
+            if roi is not None and active != roi:
+                return self.set_guide("guide_select_roi")
             return self.set_guide("guide_roi")
 
         landmarks = w.layers.get("landmarks")
         if landmarks is None:
             return
         count = min(len(landmarks.data), 4)
-        if active is landmarks:
-            return self.set_guide(f"guide_landmarks{count}", "teeth" if count in (2, 3) else None)
-        if active is not None and active is w.layers.get("mask"):
-            return self.set_guide("guide_mask", "landmarks")
+        if active == landmarks:
+            return self.set_guide(f"guide_landmarks{count}")
+        if active is not None and active == w.layers.get("mask"):
+            return self.set_guide("guide_mask")
         if count not in (2, 3):
-            return self.set_guide("guide_choose", "landmarks")
-        if active is not None and active is w.layers.get("sinuses"):
-            return self.set_guide("guide_review", "save")
+            return self.set_guide("guide_choose")
+        if active is not None and active == w.layers.get("sinuses"):
+            return self.set_guide("guide_review")
         for name in ("teeth", "minor_teeth", "damage"):
-            if active is not None and active is w.layers.get(name):
-                return self.set_guide(f"guide_{name}", "measure")
-        return self.set_guide(f"guide_landmarks{count}", "teeth")
+            if active is not None and active == w.layers.get(name):
+                return self.set_guide(f"guide_{name}")
+        return self.set_guide(f"guide_landmarks{count}")
 
-    def set_guide(self, key, next_button=None):
+    def set_guide(self, key):
         self._guide_key = key
         self.guide.setText(self.t(key))
-        button = self.buttons.get(next_button)
-        if button is self._next_button:
+
+    def update_active_tool(self, event=None):
+        w = self.workflow
+        layer = w.viewer.layers.selection.active
+        key = None
+        if layer is not None:
+            if layer == w.layers.get("image") and w.picking_leaf_component:
+                key = "seed"
+            else:
+                for name, button_name in EDIT_TOOLS.items():
+                    if layer == w.layers.get(name):
+                        key = button_name
+                        break
+        if key in ("seed", "edit_mask") and not self.buttons["mask_options"].isChecked():
+            key = "mask_options"
+        button = self.buttons.get(key)
+        if button is self._active_button:
             return
-        for target, active in ((self._next_button, False), (button, True)):
+        for target, active in ((self._active_button, False), (button, True)):
             if target is not None:
-                target.setProperty("nextAction", active)
+                target.setProperty("activeTool", active)
                 target.style().unpolish(target)
                 target.style().polish(target)
                 target.update()
-        self._next_button = button
+        self._active_button = button
 
     def t(self, key):
         return tr(key, self.config["display"]["language"])
