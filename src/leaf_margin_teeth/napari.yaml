@@ -1,0 +1,10 @@
+name: leaf-margin-teeth
+display_name: Leaf Margin Teeth
+contributions:
+  commands:
+    - id: leaf-margin-teeth.measure
+      title: Measure leaf teeth
+      python_name: leaf_margin_teeth._widget:LeafWidget
+  widgets:
+    - command: leaf-margin-teeth.measure
+      display_name: Leaf Margin Teeth

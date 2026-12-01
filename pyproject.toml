@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "leaf-margin-teeth"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["napari", "numpy", "scipy", "scikit-image", "pillow", "pyyaml", "qtpy"]
+
+[project.entry-points."napari.manifest"]
+leaf-margin-teeth = "leaf_margin_teeth:napari.yaml"
+
+[dependency-groups]
+dev = ["pytest", "pyqt6"]
+
+[tool.setuptools.package-data]
+leaf_margin_teeth = ["napari.yaml", "*.example.yaml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

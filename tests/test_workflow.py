@@ -1,0 +1,160 @@
+import csv
+import numpy as np
+import pytest
+from npe2 import PluginManifest
+from PIL import Image
+from leaf_margin_teeth.i18n import MESSAGES
+from leaf_margin_teeth.geometry import measure
+from leaf_margin_teeth.storage import digest, resume, save, settings
+from synthetic import leaf
+
+
+def test_save_resume(tmp_path):
+    mask, marks, tips = leaf()
+    image = np.repeat((mask * 150).astype("uint8")[:, :, None], 3, axis=2)
+    path = tmp_path / "leaf.jpg"
+    Image.fromarray(image).save(path)
+    args = dict(
+        landmarks=marks.tolist(),
+        teeth=tips.tolist(),
+        minor_teeth=[],
+        damage=[],
+        dpi=300,
+    )
+    state = dict(
+        args,
+        settings=settings(),
+        threshold=100,
+        seed=None,
+        roi=None,
+        dpi_source="manual",
+        sha256=digest(path),
+    )
+    result = measure(mask, **args)
+    root = tmp_path / "output"
+    folder = save(root, path, image, mask, state, result)
+    _, stored, restored = resume(folder)
+    assert measure(restored, **{k: stored[k] for k in args}) == result
+    assert save(root, path, image, mask, state, result) == folder
+    with (root / "leaf_teeth_summary.csv").open() as f:
+        assert len(list(csv.DictReader(f))) == 1
+    (folder / "mask.png").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="digest"):
+        resume(folder)
+
+
+def test_registration():
+    manifest = PluginManifest.from_distribution("leaf-margin-teeth")
+    assert manifest.contributions.commands[0].exec is not None
+    assert all(len(pair) == 2 and all(pair) for pair in MESSAGES.values())
+
+
+def test_dock_layers_and_resume(tmp_path, monkeypatch):
+    # ViewerModel は実際の napari レイヤーを使い、GPU なしでも編集を検証できる。
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    from napari.components import ViewerModel
+    from qtpy.QtWidgets import QApplication
+    from leaf_margin_teeth._widget import LeafWidget
+
+    app = QApplication.instance() or QApplication([])
+    dock = LeafWidget(ViewerModel())
+    w = dock.workflow
+
+    def check_next_button(*expected):
+        assert tuple(
+            key for key, button in dock.buttons.items() if button.property("nextAction")
+        ) == expected
+
+    check_next_button("open")
+    mask, marks, tips = leaf()
+    path = tmp_path / "leaf.png"
+    Image.fromarray(np.where(mask, 35, 245).astype("uint8")).save(path)
+    dock.config["mask"].update(min_object_px=1, closing_radius_px=0)
+    dock.config["output"]["directory"] = str(tmp_path / "output")
+    from npe2 import PluginManager
+
+    PluginManager.instance().discover()
+    image_layer = w.viewer.open(str(path))[0]
+    assert dock.use_image.isEnabled()
+    check_next_button("use_image")
+    dock.use_image.click()
+    assert w.layers["image"] is image_layer
+    assert w.layers["mask"].opacity == pytest.approx(dock.config["display"]["mask_opacity"])
+    assert w.viewer.layers.selection.active is w.layers["roi"]
+    assert w.layers["roi"].mode == "add_rectangle"
+    assert not w.layers["mask"].data.any()
+    assert dock.threshold_value.text() == "—"
+    check_next_button()
+    dock.otsu_button.click()
+    assert not w.mask_ready
+    rectangle = np.array([[8, 17], [8, 100], [112, 100], [112, 17]])
+    w.layers["roi"].add_rectangles(rectangle)
+    check_next_button("otsu")
+    w.layers["roi"].add_rectangles(rectangle + 1)
+    check_next_button()
+    w.layers["roi"].selected_data = {1}
+    w.layers["roi"].remove_selected()
+    check_next_button("otsu")
+    dock.otsu_button.click()
+    assert w.viewer.layers.selection.active is w.layers["mask"]
+    assert w.layers["mask"].mode == "erase"
+    assert w.layers["mask"].data.any()
+    automatic_threshold = dock.threshold.value()
+    assert dock.threshold_value.text() == str(automatic_threshold)
+    dock.threshold.setSliderDown(True)
+    dock.threshold.setSliderPosition(100)
+    assert dock.threshold_value.text() == "100"
+    assert dock.threshold.value() == automatic_threshold
+    dock.threshold.setSliderDown(False)
+    assert dock.threshold.value() == 100
+    check_next_button("landmarks")
+    w.edit("landmarks")
+    assert w.viewer.layers.selection.active is w.layers["landmarks"]
+    assert w.layers["landmarks"].mode == "add"
+    for count in range(4):
+        w.layers["landmarks"].data = marks[:count]
+        assert dock.guide.text() == dock.t(f"guide_landmarks{count}")
+        check_next_button(*(("teeth",) if count >= 2 else ()))
+    w.edit("teeth")
+    assert dock.guide.text() == dock.t("guide_teeth")
+    assert all(button.isEnabled() for button in dock.actions)
+    check_next_button("measure")
+    w.layers["landmarks"].data = marks[[1, 0, 2]]
+    w.calculate()
+    assert dock.guide.text() == dock.t("guide_review_no_notches")
+    check_next_button("save")
+    w.layers["teeth"].data = tips
+    check_next_button("measure")
+    w.calculate()
+    check_next_button("save")
+    sinuses = w.layers["sinuses"]
+    assert sinuses.mode == "select"
+    points = sinuses.data.copy()
+    points[0, 1] += 2
+    sinuses.data = points
+    w.calculate(True)
+    check_next_button("open")
+    dock.config["display"]["mask_opacity"] = 0.65
+    dock.config["display"]["point_opacity"] = 0.55
+    w.load(*resume(tmp_path / "output" / "leaf"))
+    assert w.layers["mask"].opacity == pytest.approx(0.65)
+    assert dock.threshold_value.text() == "100"
+    check_next_button("teeth")
+    w.calculate()
+    for name in ("landmarks", "teeth", "minor_teeth", "sinuses"):
+        layer = w.layers[name]
+        assert layer.opacity == pytest.approx(0.55)
+        assert np.allclose(layer.face_color, np.array([229, 231, 235, 102]) / 255)
+        assert np.all(layer.border_color[:, 3] == 1)
+        assert layer.text.string.constant == "+"
+        assert layer.text.anchor == "center"
+        assert layer.text.scaling
+    np.testing.assert_array_equal(w.layers["sinuses"].data, points)
+    with (tmp_path / "output" / "leaf" / "notches.csv").open() as f:
+        rows = list(csv.DictReader(f))
+    assert [r["manual"] for r in rows].count("True") == 1
+    assert float(rows[0]["depth_px"]) == pytest.approx(abs(points[0, 1] - w.layers["chords"].data[0][0, 1]), abs=1)
+    assert len(w.layers["chords"].data) == 3
+    assert len(w.layers["roi"].data) == 1
+    dock.close()
+    app.processEvents()

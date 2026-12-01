@@ -1,0 +1,19 @@
+display:
+  language: ja
+  mask_opacity: 0.3  # 0 で透明、1 で不透明
+  point_opacity: 0.9  # ランドマーク・鋸歯・湾入点のレイヤーの不透明度
+input:
+  directory: ""  # 「画像を開く」の開始フォルダ
+scale:
+  default_dpi: 300
+mask:
+  fill_holes: true
+  min_object_px: 5000
+  opening_radius_px: 0
+  closing_radius_px: 1
+  exclude_border_components: true
+snap:
+  snap_max_px: 15
+  min_tip_separation_px: 5
+output:
+  directory: output

@@ -1,0 +1,70 @@
+"""ドックの表示文言。"""
+
+MESSAGES = {
+    "guide_open": ("「画像を開く」で葉の画像を選びます。", "Choose Open image to load a leaf."),
+    "guide_selected": ("「選択中の画像で開始」を押します。", "Click Use selected image."),
+    "guide_choose": ("「ランドマーク」で葉身基部と葉頂を指定します。", "Choose Landmarks to mark the leaf base and apex."),
+    "guide_landmarks0": ("葉柄を切り離した縁の中央（基部）をクリックします。", "Click the base at the midpoint of the cut edge."),
+    "guide_landmarks1": ("次に、基部の反対側にある葉先をクリックします。", "Next, click the apex opposite the base."),
+    "guide_landmarks2": ("葉頂と基部がそろいました。「主要鋸歯」へ進みます。", "Apex and base are set. Click Major teeth."),
+    "guide_landmarks3": ("基準点が3点そろいました。「主要鋸歯」を押してください。", "All three landmarks are set. Click Major teeth."),
+    "guide_landmarks4": ("基準点が多すぎます。選択ツールで余分な点を選び、Delete で削除します。", "Too many landmarks. Select the extra points and press Delete."),
+    "guide_teeth": ("左右の鋸歯の先端を順不同でクリックします。終わったら「計測」へ。小鋸歯と損傷の入力は任意です。", "Click the tooth tips on both margins in any order. Then click Measure. Minor teeth and damage are optional."),
+    "guide_minor_teeth": ("小鋸歯の先端をクリックし、終わったら「計測」を押します。", "Click minor tooth tips, then Measure."),
+    "guide_damage": ("損傷を囲むようにクリックし、ダブルクリックで閉じます。終わったら「計測」へ。", "Click around the damage and double-click to finish. Then click Measure."),
+    "edit_mask": ("マスクを編集", "Edit mask"),
+    "guide_mask": ("水色が葉マスクです。消しゴムで葉柄や影を消し、欠けた部分はブラシで塗ります。終わったら「ランドマーク」へ。", "Cyan shows the mask. Erase the stalk and shadows, paint missing areas, then click Landmarks."),
+    "guide_roi": ("画像上でドラッグし、葉全体を囲む矩形を1つ描きます。", "Drag on the image to draw one rectangle around the entire leaf."),
+    "guide_select_roi": ("「矩形 ROI を描く」を押し、画像上で葉全体を囲みます。", "Click Draw rectangular ROI, then draw a rectangle around the leaf."),
+    "guide_roi_ready": ("「大津法でマスク作成」を押します。", "Click Create mask (Otsu)."),
+    "guide_seed": ("採用する葉の内側をクリックします。", "Click inside the leaf to select it."),
+    "mask_options": ("マスクを調整", "Adjust mask"),
+    "guide_review": ("紫の湾入点を確認します。影でずれた点は葉縁の谷底へドラッグし、「計測して保存」を押します。", "Review the purple sinus points. Drag misplaced points to the visible margin, then click Measure and save."),
+    "guide_review_no_notches": ("鋸歯数を確認し、「計測して保存」を押します。", "Check the tooth count, then click Measure and save."),
+    "guide_saved": ("保存しました。次の葉は「画像を開く」から始めます。", "Saved. Use Open image for the next leaf."),
+    "use_image": ("選択中の画像で開始", "Use selected image"),
+    "open": ("画像を開く", "Open image"),
+    "resume": ("出力フォルダから再開", "Resume from folder"),
+    "threshold": ("しきい値", "Threshold"),
+    "otsu": ("大津法でマスク作成", "Create mask (Otsu)"),
+    "seed": ("葉の成分をクリック", "Pick leaf component"),
+    "roi": ("矩形 ROI を描く", "Draw rectangular ROI"),
+    "apply": ("大津法でマスク作成", "Apply ROI"),
+    "landmarks": (
+        "ランドマーク：基部 → 葉先",
+        "Landmarks: base → apex",
+    ),
+    "teeth": ("主要鋸歯", "Major teeth"),
+    "minor_teeth": ("小鋸歯", "Minor teeth"),
+    "damage": ("損傷を囲む", "Mark damage"),
+    "measure": ("計測", "Measure"),
+    "save": ("計測して保存", "Measure and save"),
+    "result": ("主要鋸歯 {} 個、湾入 {} 区間", "{} major teeth, {} notches"),
+    "empty_roi": (
+        "画像内に矩形を1つ描いてください",
+        "Draw one rectangle inside the image",
+    ),
+    "no_component": ("葉の成分を選び直してください", "Select a leaf component"),
+    "landmarks_required": (
+        "葉頂と基部に1点ずつ置いてください",
+        "Place one point at the apex and one at the base",
+    ),
+    "base_order": (
+        "左右の基部と葉頂の位置を確認してください",
+        "Check left/right bases and apex",
+    ),
+    "landmark_far": ("輪郭から遠い基準点", "Landmark too far from outline"),
+    "invalid_dpi": ("正の dpi を指定してください", "Enter a positive dpi"),
+    "image_changed": ("入力画像が変更されています", "Input image has changed"),
+    "digest_mismatch": (
+        "画像またはマスクの照合に失敗しました",
+        "Image or mask checksum mismatch",
+    ),
+    "snap": ("輪郭までの距離超過", "Too far from outline"),
+    "outside_margin": ("基準点または葉柄上", "At landmark or on petiole"),
+    "duplicate": ("先端が重複", "Duplicate tip"),
+}
+
+
+def tr(key, language="ja"):
+    return MESSAGES.get(key, (key, key))[language == "en"]
