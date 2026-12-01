@@ -1,0 +1,23 @@
+project:
+  type: website
+  output-dir: _site
+
+lang: ja
+
+website:
+  title: Leaf Margin Teeth
+  navbar:
+    left:
+      - href: index.qmd
+        text: ホーム
+      - href: getting-started.qmd
+      - href: workflow.qmd
+      - href: outputs.qmd
+      - text: 方法
+        menu:
+          - href: methods/notch-point.qmd
+
+format:
+  html:
+    theme: cosmo
+    toc: true

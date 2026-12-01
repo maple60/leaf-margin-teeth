@@ -1,0 +1,24 @@
+---
+title: 導入と起動
+---
+
+## 起動する
+
+Python 3.12 と uv を使います。リポジトリのルートで次を実行します。
+
+```sh
+uv sync
+uv run napari -w leaf-margin-teeth
+```
+
+napari の **Leaf Margin Teeth** ドックが開いたら、[1枚の葉を測る](workflow.qmd)へ進みます。
+
+## 設定を変える
+
+`src/leaf_margin_teeth/leaf_margin_teeth.example.yaml` を作業ディレクトリに `leaf_margin_teeth.yaml` という名前でコピーします。作業ディレクトリに設定ファイルがなければ `src/leaf_margin_teeth/leaf_margin_teeth.yaml` を探し、これもなければ既定値を使います。
+
+| 設定項目 | 用途 |
+| --- | --- |
+| `input.directory` | 「画像を開く」の開始フォルダ。相対パスは設定ファイルの場所が基準です。空欄または存在しない場合は標準のファイル選択先を使います。 |
+| `scale.default_dpi` | 画像に DPI 情報がないときに使う値。既定は 300 dpi です。 |
+| `output.directory` | 結果の保存先。既定は作業ディレクトリの `output/` です。 |
