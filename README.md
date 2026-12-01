@@ -17,9 +17,9 @@ uv sync
 uv run napari -w leaf-margin-teeth
 ```
 
-設定を変更する場合は `src/leaf_margin_teeth/leaf_margin_teeth.example.yaml` を作業ディレクトリの `leaf_margin_teeth.yaml` にコピーします。出力先の既定は作業ディレクトリの `output/` です。
+設定はドックの「設定」から変更できます。「保存」を押すと、画面に表示されている `leaf_margin_teeth.yaml` に反映します。出力先の既定は作業ディレクトリの `output/` です。
 
-作業ディレクトリに設定ファイルがない場合は `src/leaf_margin_teeth/leaf_margin_teeth.yaml` を読みます。「画像を開く」の開始フォルダは次のように指定します。相対パスは読み込んだ設定ファイルの場所を基準にします。空欄またはフォルダが見つからない場合は標準のファイル選択先を使います。
+YAML を直接編集する場合は、`src/leaf_margin_teeth/leaf_margin_teeth.example.yaml` を作業ディレクトリに `leaf_margin_teeth.yaml` としてコピーできます。作業ディレクトリに設定ファイルがない場合は `src/leaf_margin_teeth/leaf_margin_teeth.yaml` を探します。「画像を開く」の開始フォルダを相対パスで指定した場合は、設定ファイルの場所が基準です。空欄またはフォルダが見つからない場合は標準のファイル選択先を使います。
 
 ```yaml
 input:

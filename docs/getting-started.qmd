@@ -15,10 +15,12 @@ napari の **Leaf Margin Teeth** ドックが開いたら、[1枚の葉を測る
 
 ## 設定を変える
 
-`src/leaf_margin_teeth/leaf_margin_teeth.example.yaml` を作業ディレクトリに `leaf_margin_teeth.yaml` という名前でコピーします。作業ディレクトリに設定ファイルがなければ `src/leaf_margin_teeth/leaf_margin_teeth.yaml` を探し、これもなければ既定値を使います。
+ドックの **設定** を開くと、入出力フォルダ、表示、計測条件を編集できます。「保存」を押すと、画面上部に表示されている `leaf_margin_teeth.yaml` に反映します。表示はすぐに更新し、計測条件と出力先は次に開く画像から適用します。保存済みの作業を再開した場合は、その計測に保存されていた条件と出力先を使います。
+
+まず作業ディレクトリの `leaf_margin_teeth.yaml` を探し、なければ `src/leaf_margin_teeth/leaf_margin_teeth.yaml` を探します。どちらにもなければ既定値を表示し、初回保存時に作業ディレクトリに作成します。YAML を直接編集する場合は `src/leaf_margin_teeth/leaf_margin_teeth.example.yaml` を参照してください。画面で設定を変更して保存すると、YAML が整形され、コメントは省かれます。
 
 | 設定項目 | 用途 |
 | --- | --- |
 | `input.directory` | 「画像を開く」の開始フォルダ。相対パスは設定ファイルの場所が基準です。空欄または存在しない場合は標準のファイル選択先を使います。 |
 | `scale.default_dpi` | 画像に DPI 情報がないときに使う値。既定は 300 dpi です。 |
-| `output.directory` | 結果の保存先。既定は作業ディレクトリの `output/` です。 |
+| `output.directory` | 結果の保存先。相対パスは作業ディレクトリが基準です。既定は `output/` です。 |

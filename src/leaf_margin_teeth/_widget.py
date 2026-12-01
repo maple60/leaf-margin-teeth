@@ -12,7 +12,8 @@ from qtpy.QtWidgets import (
 )
 
 from .i18n import tr
-from .storage import settings
+from .storage import settings, settings_path
+from .widgets.settings_dialog import SettingsDialog
 from .widgets.workflow import Workflow
 
 
@@ -46,6 +47,7 @@ class LeafWidget(QWidget):
         button("open", w.open)
         self.use_image = button("use_image", w.use_selected_image)
         button("resume", w.restore)
+        button("settings", self.edit_settings)
         form = QFormLayout()
         layout.addLayout(form)
         self.dpi = QDoubleSpinBox()
@@ -72,10 +74,12 @@ class LeafWidget(QWidget):
         )
         toggle = QPushButton(self.t("mask_options"))
         toggle.setCheckable(True)
+        self.buttons["mask_options"] = toggle
         layout.addWidget(toggle)
         options = QWidget()
         controls = QVBoxLayout(options)
-        controls.addWidget(QLabel(self.t("threshold")))
+        self.threshold_label = QLabel(self.t("threshold"))
+        controls.addWidget(self.threshold_label)
         threshold_row = QHBoxLayout()
         threshold_row.addWidget(self.threshold, 1)
         threshold_row.addWidget(self.threshold_value)
@@ -139,6 +143,7 @@ class LeafWidget(QWidget):
         return self.set_guide(f"guide_landmarks{count}", "teeth")
 
     def set_guide(self, key, next_button=None):
+        self._guide_key = key
         self.guide.setText(self.t(key))
         button = self.buttons.get(next_button)
         if button is self._next_button:
@@ -153,6 +158,33 @@ class LeafWidget(QWidget):
 
     def t(self, key):
         return tr(key, self.config["display"]["language"])
+
+    def edit_settings(self):
+        path = settings_path()
+        dialog = SettingsDialog(self, path)
+        if not dialog.exec():
+            return
+        previous_display = self.config["display"]
+        self.config = settings(path)
+        display = self.config["display"]
+        if display["language"] != previous_display["language"]:
+            for key, button in self.buttons.items():
+                button.setText(self.t(key))
+            self.threshold_label.setText(self.t("threshold"))
+            self.guide.setText(self.t(self._guide_key))
+        for key, names in (
+            ("mask_opacity", ("mask",)),
+            ("point_opacity", ("landmarks", "teeth", "minor_teeth", "sinuses")),
+        ):
+            if display[key] != previous_display[key]:
+                for name in names:
+                    layer = self.workflow.layers.get(name)
+                    if layer is not None:
+                        layer.opacity = display[key]
+        if self.workflow.path is None:
+            with QSignalBlocker(self.dpi):
+                self.dpi.setValue(self.config["scale"]["default_dpi"])
+        self.status.setText(self.t("settings_saved"))
 
     def _show_threshold(self, value):
         self.threshold_value.setText("—" if value is None else str(value))

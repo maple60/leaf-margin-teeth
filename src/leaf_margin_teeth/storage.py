@@ -25,21 +25,66 @@ def read_yaml(path):
     return yaml.safe_load(Path(path).read_text(encoding="utf8"))
 
 
-def settings():
+def settings_path():
+    path = Path.cwd() / "leaf_margin_teeth.yaml"
+    fallback = Path(__file__).with_name(path.name)
+    return fallback if not path.is_file() and fallback.is_file() else path
+
+
+def _settings_overrides(path):
+    if not path.exists():
+        return {}
+    try:
+        values = read_yaml(path)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"settings_read_error: {exc}") from exc
+    if values is None:
+        return {}
+    if not isinstance(values, dict):
+        raise ValueError("Expected a YAML mapping for the settings file")
+    return values
+
+
+def _input_directory(path, directory):
+    try:
+        return str((path.parent / Path(directory).expanduser()).resolve())
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise ValueError(f"settings_invalid_input: {directory}") from exc
+
+
+def settings(path=None, *, resolve_input=True):
+    path = Path(path) if path is not None else settings_path()
     default = read_yaml(Path(__file__).with_name("leaf_margin_teeth.example.yaml"))
-    path = Path("leaf_margin_teeth.yaml")
-    if not path.is_file():
-        path = Path(__file__).with_name("leaf_margin_teeth.yaml")
-    if path.exists():
-        values_by_section = read_yaml(path)
-        directory = values_by_section.get("input", {}).get("directory")
-        if directory:
-            values_by_section["input"]["directory"] = str(
-                (path.parent / Path(directory).expanduser()).resolve()
-            )
-        for section, values in values_by_section.items():
+    for section, values in _settings_overrides(path).items():
+        if section in default:
+            if not isinstance(values, dict):
+                raise ValueError(f"Expected a YAML mapping for {section}")
             default[section].update(values)
+    directory = default["input"]["directory"]
+    if resolve_input and directory:
+        default["input"]["directory"] = _input_directory(path, directory)
     return default
+
+
+def save_settings(path, updates):
+    path = Path(path)
+    if path.exists():
+        if not updates:
+            return
+        values = _settings_overrides(path)
+    else:
+        values = settings(path, resolve_input=False)
+    for section, fields in updates.items():
+        stored = values.setdefault(section, {})
+        if not isinstance(stored, dict):
+            raise ValueError(f"Expected a YAML mapping for {section}")
+        stored.update(fields)
+    if directory := values.get("input", {}).get("directory"):
+        _input_directory(path, directory)
+    with TemporaryDirectory(dir=path.parent) as tmp:
+        pending = Path(tmp) / path.name
+        pending.write_text(yaml.safe_dump(values, allow_unicode=True, sort_keys=False), encoding="utf8")
+        os.replace(pending, path)
 
 
 def read_image(path, default_dpi):

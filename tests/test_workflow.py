@@ -5,7 +5,7 @@ from npe2 import PluginManifest
 from PIL import Image
 from leaf_margin_teeth.i18n import MESSAGES
 from leaf_margin_teeth.geometry import measure
-from leaf_margin_teeth.storage import digest, resume, save, settings
+from leaf_margin_teeth.storage import digest, read_yaml, resume, save, settings
 from synthetic import leaf
 
 
@@ -47,6 +47,71 @@ def test_registration():
     manifest = PluginManifest.from_distribution("leaf-margin-teeth")
     assert manifest.contributions.commands[0].exec is not None
     assert all(len(pair) == 2 and all(pair) for pair in MESSAGES.values())
+
+
+def test_edit_settings(tmp_path, monkeypatch):
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.chdir(tmp_path)
+    from napari.components import ViewerModel
+    from qtpy.QtWidgets import QApplication
+    from leaf_margin_teeth._widget import LeafWidget
+    from leaf_margin_teeth.widgets.settings_dialog import SettingsDialog
+
+    app = QApplication.instance() or QApplication([])
+    config_file = tmp_path / "leaf_margin_teeth.yaml"
+    original = "# Existing settings\ninput:\n  directory: scans\noutput:\n  directory: original-output\nmask:\n  min_object_px: 100\n"
+    config_file.write_text(original, encoding="utf8")
+    path = tmp_path / "leaf.png"
+    Image.new("L", (20, 20), 127).save(path)
+    dock = LeafWidget(ViewerModel())
+    workflow = dock.workflow
+    workflow.load(path)
+    assert workflow.config["input"]["directory"] == str(tmp_path / "scans")
+
+    def cancel(dialog):
+        assert dialog.path == config_file
+        assert dialog.fields["input", "directory"].text() == "scans"
+        dialog.fields["output", "directory"].setText("ignored")
+        dialog.reject()
+        return dialog.result()
+
+    monkeypatch.setattr(SettingsDialog, "exec", cancel)
+    dock.buttons["settings"].click()
+    assert config_file.read_text(encoding="utf8") == original
+
+    def apply(dialog):
+        output = dialog.fields["output", "directory"]
+        output.clear()
+        dialog._save()
+        assert dialog.error.text() == dock.t("settings_output_required")
+        output.setText("new-output")
+        dialog.fields["display", "language"].setCurrentIndex(1)
+        dialog.fields["display", "mask_opacity"].setValue(0.5)
+        dialog.fields["display", "point_opacity"].setValue(0.7)
+        dialog.fields["scale", "default_dpi"].setValue(600)
+        dialog.fields["snap", "snap_max_px"].setValue(10.5)
+        dialog._save()
+        return dialog.result()
+
+    monkeypatch.setattr(SettingsDialog, "exec", apply)
+    dock.buttons["settings"].click()
+    stored = read_yaml(config_file)
+    assert stored["input"]["directory"] == "scans"
+    assert stored["mask"]["min_object_px"] == 100
+    assert stored["output"]["directory"] == "new-output"
+    assert stored["snap"]["snap_max_px"] == 10.5
+    assert dock.buttons["open"].text() == "Open image"
+    assert dock.threshold_label.text() == "Threshold"
+    assert workflow.layers["mask"].opacity == pytest.approx(0.5)
+    assert workflow.layers["teeth"].opacity == pytest.approx(0.7)
+    assert workflow.config["output"]["directory"] == "original-output"
+    assert dock.dpi.value() == 300
+
+    workflow.load(path)
+    assert workflow.config["output"]["directory"] == "new-output"
+    assert dock.dpi.value() == 600
+    dock.close()
+    app.processEvents()
 
 
 def test_dock_layers_and_resume(tmp_path, monkeypatch):
