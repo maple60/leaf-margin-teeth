@@ -1,33 +1,33 @@
 ---
-title: 計測値と出力
+title: Measurements and outputs
 ---
 
-## 鋸歯間の湾入
+## Sinuses between teeth
 
-左右それぞれの葉縁で、隣り合う主要鋸歯の先端を結ぶ線分を弦とします。鋸歯の並びは、各葉縁の基部から葉頂へ向かう順です。
+For each leaf margin, the chord is the line segment joining two adjacent major tooth tips. Teeth are numbered from the base toward the apex along each margin.
 
-| 計測値 | 意味 |
+| Measurement | Definition |
 | --- | --- |
-| 幅 | 弦の長さ。 |
-| 深さ | 弦を含む直線から輪郭までの最大内向き垂直距離。湾入点を手で修正すると、その点を使って深さを再計算します。 |
-| 面積 | 弦と輪郭で囲まれた領域のうち、葉マスクの外側にある画素の面積。 |
+| Width | Length of the chord. |
+| Depth | Maximum inward perpendicular distance from the line through the chord to the leaf outline. If you move the sinus point by hand, the plugin recalculates depth using that point. |
+| Area | Area of the pixels enclosed by the chord and outline that lie outside the leaf mask. |
 
-距離は px と mm、面積は画素数と mm² で出力します。湾入区間がない集計の統計量は空欄になります。
+Distances are reported in px and mm, and areas in pixel counts and mm². Summary statistics are blank when there are no sinus intervals.
 
-自動検出と手修正の詳しい仕組みは[湾入点の決定](methods/notch-point.qmd)を参照してください。
+See [How sinus points are estimated](methods/notch-point.qmd) for details on automatic detection and manual correction.
 
-## 保存ファイル
+## Saved files
 
-`leaf_teeth_summary.csv` は出力先の直下に保存されます。その他のファイルは元画像ごとのサブフォルダに保存されます。
+The plugin saves `leaf_teeth_summary.csv` directly in the output folder. Each source image has its own subfolder for the other files.
 
-| ファイル | 内容 |
+| File | Contents |
 | --- | --- |
-| `leaf_teeth_summary.csv` | 画像ごとの主要鋸歯数、密度、葉身面積、損傷区間を除いた統計など。 |
-| `teeth.csv` | 鋸歯の種類、左右、先端位置と隣接する湾入の深さ。 |
-| `notches.csv` | 湾入区間ごとの幅、深さ、面積、湾入点の自動位置と採用位置、手修正の有無。 |
-| `boundary.csv` | 元画像上の葉の外周座標。x が列、y が行。 |
-| `mask.png` | 計測に使った葉マスク。 |
-| `qc.png` | 確認画像。緑が外周、水色が弦、紫が湾入点。 |
-| `metadata.yaml` | 基準点・鋸歯・損傷の入力座標（行、列）、設定、画像とマスクの SHA-256 など。 |
+| `leaf_teeth_summary.csv` | Major tooth counts, density, blade area, and statistics excluding damaged intervals, among other measures, for each image. |
+| `teeth.csv` | Tooth type, margin side, tip position, and depths of adjacent sinuses. |
+| `notches.csv` | Width, depth, and area for each sinus interval, along with the automatically estimated and final point coordinates and a manual-edit flag. |
+| `boundary.csv` | Leaf outline in the original image coordinates. x is the column and y is the row. |
+| `mask.png` | Leaf mask used for measurement. |
+| `qc.png` | Quality control image with the outline in green, chords in cyan, and sinus points in purple. |
+| `metadata.yaml` | Input coordinates (row, column) for landmarks, teeth, and damage, along with settings and SHA-256 checksums of the image and mask. |
 
-同じ画像を保存し直すと、画像の SHA-256 で照合し、集計の該当行と画像ごとの生成ファイルを更新します。
+Saving the same image again updates its summary row and generated files. The plugin uses the image's SHA-256 checksum to match existing results.

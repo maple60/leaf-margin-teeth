@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "leaf-margin-teeth"
-version = "0.1.0"
+version = "0.1.1"
 description = "A napari plugin for measuring leaf margin teeth and sinuses in scanned leaves."
 readme = "README.md"
 requires-python = ">=3.12"

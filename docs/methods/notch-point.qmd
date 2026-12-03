@@ -1,19 +1,19 @@
 ---
-title: 湾入点の決定
+title: How sinus points are estimated
 ---
 
-湾入点は、同じ側の葉縁で隣り合う主要鋸歯の間にある谷底です。このプラグインでは、2つの鋸歯の先端を結ぶ弦から、葉の内側へ最も深く入り込んだ輪郭点を自動で選びます。
+A sinus point is the bottom of the indentation between adjacent major teeth on the same leaf margin. The plugin finds the point on the outline that extends farthest into the leaf from the chord joining the two tips.
 
-## 自動検出
+## Automatic detection
 
-1. 葉マスクから外周を取り出し、クリックした鋸歯の先端を最寄りの輪郭点に合わせます。既定では、輪郭がクリック位置から 15 px 以内にある点を受け付けます。
-2. 左右それぞれの葉縁で、隣り合う主要鋸歯の先端を A、B とし、2点を弦で結びます。小鋸歯は記録できますが、計測区間は主要鋸歯の先端で区切ります。
-3. A と B に挟まれた葉縁の各輪郭点について、弦を含む直線からの符号付き垂直距離を求めます。葉の内側を正とし、その距離が最大の輪郭点 S を湾入点にします。この距離が湾入の深さです。正の距離を持つ点がなければ、深さを 0 として `no_notch` に記録します。
+1. The plugin extracts the external contour from the leaf mask and snaps each marked tooth tip to the nearest contour point. The default maximum snapping distance is 15 px.
+2. On each margin, it connects adjacent major tooth tips A and B with a chord. Measurements use intervals between major teeth. Minor teeth are recorded separately.
+3. For each contour point between A and B, it calculates the signed perpendicular distance to the line through the chord, with inward distances positive. The contour point with the greatest distance is the sinus point S, and that distance is the sinus depth. If the interval has no points with a positive distance, the plugin records zero depth and flags it as `no_notch`.
 
-![湾入点の選び方。A と B は主要鋸歯の先端で、青線は弦、緑線は葉縁です。細い破線は各輪郭点の垂直距離の例です。紫色の点 S は葉の内側への垂直距離が最大の点です。](notch-point.png){width=760px fig-alt="主要鋸歯の先端 A と B が水平な弦で結ばれ、その下に内側へくぼんだ葉縁がある。弦から葉縁までの垂直距離を3か所で比べ、最も長い箇所を湾入点 S として紫色で示す。"}
+![A and B are major tooth tips, the blue line is the chord, and the green line is the leaf margin. The dashed lines show example perpendicular distances. The purple point S is the point farthest inward from the chord.](notch-point.png){width=760px fig-alt="A horizontal chord connects A and B above an inward-curving leaf margin. Three perpendicular distances to the margin are shown, with the longest ending at the purple point S."}
 
-## 湾入点を手修正した場合
+## Manual correction
 
-「湾入点を推定」で紫色の点を表示します。影などで点がずれた場合は、元画像で確認した谷底へドラッグします。「計測して保存」を押すと、修正した点から深さを再計算します。湾入の面積は引き続き葉マスクから求めます。
+Click **Estimate sinus points** to display the purple points. If a shadow or another feature shifts a point away from the visible sinus, drag the point to the bottom of the indentation in the original image. **Measure and save** recalculates depth using the adjusted point. The area still comes from the leaf mask.
 
-`notches.csv` には、自動で選んだ座標、計測に採用した座標、手修正の有無が保存されます。詳しくは[計測値と出力](../outputs.qmd)を参照してください。
+The `notches.csv` file saves the estimated coordinates, the coordinates used for measurement, and whether the point was edited by hand. See [Measurements and outputs](../outputs.qmd).

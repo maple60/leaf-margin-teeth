@@ -3,8 +3,8 @@ title: Leaf Margin Teeth
 toc: false
 ---
 
-Leaf Margin Teeth は、コナラのスキャン画像を対象に、葉縁の鋸歯を測る napari プラグインです。葉身のマスクを作り、鋸歯の先端を手で指定すると、左右の鋸歯数と、隣り合う主要鋸歯の間にある湾入の幅・深さ・面積を計測できます。
+Leaf Margin Teeth is a napari plugin for measuring teeth on scanned leaves of konara oak (*Quercus serrata*). Create a mask for the leaf blade and mark the tooth tips by hand. The plugin counts teeth on each margin and measures the width, depth, and area of the sinuses between adjacent major teeth.
 
-- [導入と起動](getting-started.qmd)で、Python 環境を用意してプラグインを開きます。
-- [1枚の葉を測る](workflow.qmd)で、画像を開いてから計測結果を保存するまでの手順を確認できます。
-- [計測値と出力](outputs.qmd)で、各計測値の意味と、保存されるファイルを確認できます。
+- [Getting started](getting-started.qmd) covers installing and launching the plugin.
+- [Measure a leaf](workflow.qmd) walks through measuring the sample scan, saving the results, and resuming the work.
+- [Measurements and outputs](outputs.qmd) explains the measurements and saved files.

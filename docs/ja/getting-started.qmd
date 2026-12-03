@@ -1,0 +1,33 @@
+---
+title: 導入と起動
+---
+
+## 起動する
+
+配布版は、uv をインストールして次のコマンドで起動できます。[GitHub Releases](https://github.com/maple60/leaf-margin-teeth/releases/latest)
+
+```sh
+uv run --no-project --python 3.12 --with 'napari[pyqt6]' --with 'https://github.com/maple60/leaf-margin-teeth/releases/download/v0.1.1/leaf_margin_teeth-0.1.1-py3-none-any.whl' napari -w leaf-margin-teeth
+```
+
+ソースから起動する場合は、リポジトリをクローンして、そのルートで次を実行します。
+
+```sh
+uv sync
+uv run napari -w leaf-margin-teeth
+```
+
+初回起動時のドックは英語です。日本語に切り替えるには **Settings** → **Display** → **Language** で **日本語** を選んで **Save** を押します。その後、[1枚の葉を測る](workflow.qmd)へ進みます。
+
+## 設定を変える
+
+ドックの **設定** を開くと、入出力フォルダ、表示、計測条件を編集できます。「保存」を押すと、画面上部に表示されている `leaf_margin_teeth.yaml` に反映します。表示はすぐに更新し、計測条件と出力先は次に開く画像から適用します。保存済みの作業を再開した場合は、その計測に保存されていた条件と出力先を使います。
+
+まず作業ディレクトリの `leaf_margin_teeth.yaml` を探し、なければ `src/leaf_margin_teeth/leaf_margin_teeth.yaml` を探します。どちらにもなければ既定値を表示し、初回保存時に作業ディレクトリに作成します。YAML を直接編集する場合は `src/leaf_margin_teeth/leaf_margin_teeth.example.yaml` を参照してください。画面で設定を変更して保存すると、YAML が整形され、コメントは省かれます。
+
+| 設定項目 | 用途 |
+| --- | --- |
+| `input.directory` | 「画像を開く」の開始フォルダ。相対パスは設定ファイルの場所が基準です。空欄または存在しない場合は標準のファイル選択先を使います。 |
+| `display.language` | ドックの表示言語。既定は `en`（英語）。日本語は `ja`。 |
+| `scale.default_dpi` | 画像に DPI 情報がないときに使う値。既定は 300 dpi です。 |
+| `output.directory` | 結果の保存先。相対パスは作業ディレクトリが基準です。既定は `output/` です。 |

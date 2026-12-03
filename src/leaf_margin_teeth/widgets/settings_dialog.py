@@ -78,9 +78,9 @@ class SettingsDialog(QDialog):
 
         display = tab("settings_display")
         language = QComboBox()
-        language.addItem("日本語", "ja")
         language.addItem("English", "en")
-        language.setCurrentIndex(1 if config["display"]["language"] == "en" else 0)
+        language.addItem("日本語", "ja")
+        language.setCurrentIndex(1 if config["display"]["language"] == "ja" else 0)
         self._add_field(display, "display", "language", language)
         number(display, "display", "mask_opacity", 1, decimals=2)
         number(display, "display", "point_opacity", 1, decimals=2)

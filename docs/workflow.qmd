@@ -1,62 +1,62 @@
 ---
-title: 1枚の葉を測る
+title: Measure a leaf
 lightbox: true
 ---
 
-公開サンプルの右上にあるコナラの葉を、画像を開くところから結果を保存して再開するところまで計測します。画面をクリックすると拡大できます。
+This walkthrough measures the konara oak leaf at the upper right of the sample scan, from opening the image to saving and resuming your work. The screenshots show the Japanese dock. The steps below use the English button labels. Click an image to enlarge it.
 
-## サンプル画像で試す
+## Download the sample
 
-[S0187.jpg をダウンロード](examples/S0187.jpg){download="S0187.jpg"}（300 dpi）。画像は Konrai et al. (2026) の `data/raw/quercus/S0187.jpg` で、CC0 1.0 で配布されています。[Dryad のデータセット](https://doi.org/10.5061/dryad.6t1g1jxdh)
+[Download S0187.jpg](examples/S0187.jpg){download="S0187.jpg"} (300 dpi). The scan is `data/raw/quercus/S0187.jpg` from Konrai et al. (2026) and is distributed under CC0 1.0. [Dryad dataset](https://doi.org/10.5061/dryad.6t1g1jxdh)
 
-## 1. 対象の葉を囲む
+## 1. Draw a rectangle around the leaf
 
-ドックの **画像を開く** で `S0187.jpg` を選びます。すでに napari にドラッグして開いた画像を使う場合は **選択中の画像で開始** を押します。右上にある小さめの葉を、葉柄から葉先まで1枚だけ矩形で囲み、**大津法でマスク作成** を押します。
+Click **Open image** and select `S0187.jpg`. If you have already dragged the scan into napari, click **Use selected image**. Draw a rectangle around the small leaf at the upper right, including its petiole, then click **Create mask (Otsu)**.
 
-![右上の葉を矩形で囲んだところ。枠が見やすいよう、撮影時に色と太さを調整しました。](images/workflow/01-roi.webp){fig-alt="napari でコナラのスキャン画像を開き、右上の葉を青い矩形で囲んだ画面。"}
+![The rectangle encloses the upper-right leaf. Its colour and thickness were adjusted for the screenshot.](images/workflow/01-roi.webp){fig-alt="A blue rectangle encloses the upper-right leaf in the scan in napari."}
 
-ドックの青い枠は、現在選択している編集レイヤーに対応します。上の案内文には、その段階で行う操作が表示されます。
+The blue outline on the dock identifies the tool for the active editing layer. The message at the top describes the current step.
 
-## 2. 葉マスクを確認し、基部と葉先を置く
+## 2. Check the mask and mark the base and apex
 
-水色の部分が葉マスクです。**マスクを調整** を開き、**マスクを編集** で、マスクに入った葉柄や影を消しゴムで除きます。マスクから外れた葉身はブラシで塗り足します。しきい値を変える場合はバーを動かすか、右の数値欄に 0〜255 の値を入力して Enter で確定します。しきい値を変えるとマスクが作り直されるため、手修正はその後に行います。
+Cyan shows the leaf mask. Open **Adjust mask** and click **Edit mask**. Use the eraser to remove the petiole or shadows and the brush to fill gaps in the leaf blade. To change the threshold, move the slider or enter a value from 0 to 255 and press Enter. Adjust the threshold before editing by hand, since a threshold change rebuilds the mask.
 
-この例では葉柄をマスクから除きました。**ランドマーク：基部 → 葉先** を押し、画面上側の葉身基部の切り口の中央、画面下側の葉先の順にクリックします。葉柄を残す場合は左基部、葉先、右基部の3点を置きます。左右は葉先を上に見た向きです。
+In this example, we remove the petiole. Click **Landmarks: base → apex**, then click the middle of the cut edge at the top of the screen and the leaf apex at the bottom. If you keep the petiole, mark the left base, apex, and right base in that order. Left and right refer to the margins when viewing the leaf with its apex at the top.
 
-![葉柄をマスクから除き、葉身基部と葉先に濃いグレーの点を置いたところ。](images/workflow/02-mask-and-landmarks.webp){fig-alt="水色の葉マスクの上端に葉身基部、下端に葉先のマーカーがある。"}
+![Dark grey points mark the blade base and apex after removing the petiole from the mask.](images/workflow/02-mask-and-landmarks.webp){fig-alt="Landmark points mark the base at the top and the apex at the bottom of the cyan mask."}
 
-## 3. 鋸歯の先端を指定する
+## 3. Mark tooth tips
 
-**主要鋸歯** を押し、葉縁を拡大して、鋸歯の先端を1つずつクリックします。順番は自由です。丸の中心の「＋」が入力位置です。葉先そのものには手順2で置いた基準点を使います。
+Click **Major teeth**, zoom in on the margin, and click each tooth tip in any order. The plus sign at the centre of each marker shows its position. The apex is already marked as a landmark.
 
-![主要鋸歯の先端に琥珀色の点を置いたところ。](images/workflow/03-teeth.webp){fig-alt="葉の両側にある鋸歯の先端に琥珀色のマーカーが並ぶ。"}
+![Amber markers show the major tooth tips.](images/workflow/03-teeth.webp){fig-alt="Amber markers follow major tooth tips along both sides of the leaf."}
 
-小鋸歯も記録したい場合は **小鋸歯**、損傷区間を記録したい場合は **損傷を囲む** を使います。主要鋸歯と小鋸歯の判定基準は、計測を始める前にそろえておきます。
+To record small teeth or damaged sections, use **Minor teeth** or **Mark damage**. Decide how to distinguish major and minor teeth before measuring a set of leaves.
 
-## 4. 湾入点を推定し、必要な箇所を直す
+## 4. Estimate and review the sinus points
 
-**湾入点を推定** を押すと、鋸歯番号、隣り合う主要鋸歯を結ぶ水色の弦、紫色の湾入点が表示されます。この例の入力では主要鋸歯が19個、湾入が17区間になりました。警告が出た場合は、案内された元画像座標（行、列）で点の位置を確認します。[湾入点を決める方法](methods/notch-point.qmd)
+Click **Estimate sinus points** to show tooth numbers, cyan chords between adjacent major teeth, and purple sinus points. The example has 19 major teeth and 17 sinus intervals. If a warning appears, use its original image coordinates (row, column) to check the input point. [How sinus points are estimated](methods/notch-point.qmd)
 
-![自動推定後の画面。水色の弦と紫色の湾入点を確認できます。](images/workflow/04-estimate.webp){fig-alt="推定後の葉縁に、鋸歯番号、水色の弦、紫色の湾入点が重なっている。"}
+![Automatic estimation overlays the chords and sinus points.](images/workflow/04-estimate.webp){fig-alt="Tooth numbers, cyan chords, and purple sinus points are overlaid on the leaf margin."}
 
-影などで位置がずれた箇所は、紫の点をドラッグして、中央の「＋」を元画像で見える谷底に合わせます。次の例では、鋸歯 **9 と 10 の間**の点を少し葉身側へ動かしました。マスクの水色が邪魔になるときは、左のレイヤー一覧で `mask` の目のアイコンを押すと元画像を確認できます。
+If a shadow shifts a point away from the visible sinus, drag the purple marker so its centre aligns with the bottom of the indentation. Here the point between teeth **9 and 10** was moved slightly toward the inside of the leaf. If the mask obscures the margin, click the eye icon next to the `mask` layer to see the original image.
 
 ::: {layout-ncol=2}
-![修正前。推定された位置。](images/workflow/05-before.webp){fig-alt="鋸歯9と10の間で、自動推定された紫色の点が谷底付近にある。"}
+![Before correction.](images/workflow/05-before.webp){fig-alt="The estimated purple point between teeth 9 and 10 is near the bottom of the sinus."}
 
-![修正後。紫の点を葉身側へ移動。](images/workflow/06-after.webp){fig-alt="同じ箇所の紫色の点が葉身側に移動している。"}
+![After correction.](images/workflow/06-after.webp){fig-alt="The purple point has moved slightly toward the leaf interior."}
 :::
 
-## 5. 保存し、作業を再開する
+## 5. Save and resume
 
-**計測して保存** を押します。全画像の集計は `output/leaf_teeth_summary.csv` に、この葉の結果は `output/S0187/` に保存されます（既定の出力先の場合）。確認画像は `qc.png` です。`notches.csv` では、手修正した区間の `manual` が `True` になります。[計測値と出力](outputs.qmd)
+Click **Measure and save**. With the default output folder, the summary is in `output/leaf_teeth_summary.csv` and the files for this leaf are in `output/S0187/`. Open `qc.png` to review the measurements. The edited row in `notches.csv` has `manual` set to `True`. [Measurements and outputs](outputs.qmd)
 
-再開するには **出力フォルダから再開** を押し、`output/S0187/` を選びます。マスクと入力点が戻ったら、**湾入点を推定** を押すと、保存しておいた手修正も反映した湾入点が表示されます。元画像を移動した場合は、同じ内容のファイルを選び直せます。
+To continue later, click **Resume from folder** and select `output/S0187/`. After the mask and input points are restored, click **Estimate sinus points** to display the sinus points, including any saved corrections. If you moved the original image, select the file with the same contents when prompted.
 
-![再開直後の画面。マスク、基準点、鋸歯の入力点が復元されています。](images/workflow/07-resume.webp){fig-alt="保存済みのマスクと入力点が復元され、ドックにはランドマークのボタンが選択されている。"}
+![The mask and input points are restored after resuming.](images/workflow/07-resume.webp){fig-alt="The mask, landmarks, and tooth points are visible after resuming, with the Landmarks tool selected."}
 
-## 1つのスキャンから複数の葉を測る場合
+## Measure several leaves from one scan
 
-矩形内に離れた成分が複数あると、大津法では条件を満たす中で最大の成分が採用されます。**マスクを調整** の **葉の成分をクリック** で別の成分を選べます。
+When a rectangle includes several disconnected components, Otsu's method selects the largest eligible component. To select a different component, open **Adjust mask**, click **Pick leaf component**, and click inside the target leaf.
 
-**各葉の結果を残すには、葉ごとに別の画像ファイルへ切り出します。** 同じスキャンのまま対象を変えて保存すると、既存の結果が更新されます。切り出し時は画素を拡大・縮小せず、DPI 情報が失われた場合は元画像の DPI を入力します。
+To keep separate results for each leaf, crop them into separate image files before measuring. Saving two leaves from the same source file updates the same result. Keep the original pixel scale when cropping, and enter the original DPI if the crop no longer contains DPI metadata.

@@ -95,5 +95,5 @@ MESSAGES = {
 }
 
 
-def tr(key, language="ja"):
-    return MESSAGES.get(key, (key, key))[language == "en"]
+def tr(key, language="en"):
+    return MESSAGES.get(key, (key, key))[language != "ja"]

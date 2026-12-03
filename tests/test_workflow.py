@@ -66,6 +66,7 @@ def test_edit_settings(tmp_path, monkeypatch):
     path = tmp_path / "leaf.png"
     Image.new("L", (20, 20), 127).save(path)
     dock = LeafWidget(ViewerModel())
+    assert dock.buttons["open"].text() == "Open image"
     workflow = dock.workflow
     workflow.load(path)
     assert workflow.config["input"]["directory"] == str(tmp_path / "scans")
@@ -87,7 +88,9 @@ def test_edit_settings(tmp_path, monkeypatch):
         dialog._save()
         assert dialog.error.text() == dock.t("settings_output_required")
         output.setText("new-output")
-        dialog.fields["display", "language"].setCurrentIndex(1)
+        language = dialog.fields["display", "language"]
+        assert language.currentData() == "en"
+        language.setCurrentIndex(language.findData("ja"))
         dialog.fields["display", "mask_opacity"].setValue(0.5)
         dialog.fields["display", "point_opacity"].setValue(0.7)
         dialog.fields["scale", "default_dpi"].setValue(600)
@@ -102,8 +105,9 @@ def test_edit_settings(tmp_path, monkeypatch):
     assert stored["mask"]["min_object_px"] == 100
     assert stored["output"]["directory"] == "new-output"
     assert stored["snap"]["snap_max_px"] == 10.5
-    assert dock.buttons["open"].text() == "Open image"
-    assert dock.threshold_label.text() == "Threshold"
+    assert stored["display"]["language"] == "ja"
+    assert dock.buttons["open"].text() == "画像を開く"
+    assert dock.threshold_label.text() == "しきい値"
     assert workflow.layers["mask"].opacity == pytest.approx(0.5)
     assert workflow.layers["teeth"].opacity == pytest.approx(0.7)
     assert workflow.config["output"]["directory"] == "original-output"
@@ -113,6 +117,9 @@ def test_edit_settings(tmp_path, monkeypatch):
     assert workflow.config["output"]["directory"] == "new-output"
     assert dock.dpi.value() == 600
     dock.close()
+    reopened = LeafWidget(ViewerModel())
+    assert reopened.buttons["open"].text() == "画像を開く"
+    reopened.close()
     app.processEvents()
 
 

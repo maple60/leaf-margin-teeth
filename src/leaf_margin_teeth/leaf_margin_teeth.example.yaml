@@ -1,9 +1,9 @@
 display:
-  language: ja
-  mask_opacity: 0.3  # 0 で透明、1 で不透明
-  point_opacity: 0.9  # ランドマーク・鋸歯・湾入点のレイヤーの不透明度
+  language: en  # en: English, ja: 日本語
+  mask_opacity: 0.3  # 0 is transparent, 1 is opaque
+  point_opacity: 0.9  # Opacity of landmarks, teeth, and sinus points
 input:
-  directory: ""  # 「画像を開く」の開始フォルダ
+  directory: ""  # Starting folder for Open image
 scale:
   default_dpi: 300
 mask:

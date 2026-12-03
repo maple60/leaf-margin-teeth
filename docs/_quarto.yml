@@ -4,22 +4,39 @@ project:
   resources:
     - examples/S0187.jpg
 
-lang: ja
+lang: en
 
 website:
   title: Leaf Margin Teeth
+  page-navigation: true
   navbar:
-    left:
+    right:
       - href: index.qmd
-        text: ホーム
-      - href: getting-started.qmd
-      - href: workflow.qmd
-      - href: outputs.qmd
-      - text: 方法
-        menu:
-          - href: methods/notch-point.qmd
+        text: English
+      - href: ja/index.qmd
+        text: 日本語
+  sidebar:
+    - id: english
+      style: docked
+      contents:
+        - href: index.qmd
+          text: Home
+        - getting-started.qmd
+        - workflow.qmd
+        - outputs.qmd
+        - methods/notch-point.qmd
+    - id: japanese
+      style: docked
+      contents:
+        - href: ja/index.qmd
+          text: ホーム
+        - ja/getting-started.qmd
+        - ja/workflow.qmd
+        - ja/outputs.qmd
+        - ja/methods/notch-point.qmd
 
 format:
   html:
     theme: cosmo
     toc: true
+    include-after-body: _includes/language-switch.html
