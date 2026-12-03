@@ -10,7 +10,13 @@
 
 ## 起動
 
-Python 3.12 と uv を使います。リポジトリのルートで実行してください。
+配布版は、uv をインストールして次のコマンドで起動できます。[GitHub Releases](https://github.com/maple60/leaf-margin-teeth/releases/latest)
+
+```powershell
+uv run --no-project --python 3.12 --with 'napari[pyqt6]' --with 'https://github.com/maple60/leaf-margin-teeth/releases/download/v0.1.0/leaf_margin_teeth-0.1.0-py3-none-any.whl' napari -w leaf-margin-teeth
+```
+
+ソースから起動する場合は、リポジトリをクローンして、そのルートで実行してください。
 
 ```powershell
 uv sync

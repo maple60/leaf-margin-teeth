@@ -5,10 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "leaf-margin-teeth"
 version = "0.1.0"
+description = "A napari plugin for measuring leaf margin teeth and sinuses in scanned leaves."
+readme = "README.md"
 requires-python = ">=3.12"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 dependencies = ["napari", "numpy", "scipy", "scikit-image", "pillow", "pyyaml", "qtpy"]
+
+[project.urls]
+Documentation = "https://maple60.github.io/leaf-margin-teeth/"
+Source = "https://github.com/maple60/leaf-margin-teeth"
 
 [project.entry-points."napari.manifest"]
 leaf-margin-teeth = "leaf_margin_teeth:napari.yaml"
