@@ -8,35 +8,38 @@ lang: en
 
 website:
   title: Leaf Margin Teeth
-  page-navigation: true
   navbar:
+    left:
+      - href: index.qmd
+        text: '<span lang="en">Home</span>'
+      - href: getting-started.qmd
+        text: '<span lang="en">Getting started</span>'
+      - href: workflow.qmd
+        text: '<span lang="en">Measure a leaf</span>'
+      - href: outputs.qmd
+        text: '<span lang="en">Measurements and outputs</span>'
+      - text: '<span lang="en">Methods</span>'
+        menu:
+          - href: methods/notch-point.qmd
+      - href: ja/index.qmd
+        text: '<span lang="ja">ホーム</span>'
+      - href: ja/getting-started.qmd
+        text: '<span lang="ja">導入と起動</span>'
+      - href: ja/workflow.qmd
+        text: '<span lang="ja">1枚の葉を測る</span>'
+      - href: ja/outputs.qmd
+        text: '<span lang="ja">計測値と出力</span>'
+      - text: '<span lang="ja">方法</span>'
+        menu:
+          - href: ja/methods/notch-point.qmd
     right:
       - href: index.qmd
         text: English
       - href: ja/index.qmd
         text: 日本語
-  sidebar:
-    - id: english
-      style: docked
-      contents:
-        - href: index.qmd
-          text: Home
-        - getting-started.qmd
-        - workflow.qmd
-        - outputs.qmd
-        - methods/notch-point.qmd
-    - id: japanese
-      style: docked
-      contents:
-        - href: ja/index.qmd
-          text: ホーム
-        - ja/getting-started.qmd
-        - ja/workflow.qmd
-        - ja/outputs.qmd
-        - ja/methods/notch-point.qmd
-
 format:
   html:
     theme: cosmo
+    css: styles.css
     toc: true
     include-after-body: _includes/language-switch.html
