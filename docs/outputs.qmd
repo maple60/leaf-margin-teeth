@@ -1,5 +1,7 @@
 ---
 title: Measurements and outputs
+bibliography: references.bib
+link-citations: true
 ---
 
 ## Sinuses between teeth
@@ -31,3 +33,75 @@ The plugin saves `leaf_teeth_summary.csv` directly in the output folder. Each so
 | `metadata.yaml` | Input coordinates (row, column) for landmarks, teeth, and damage, along with settings and SHA-256 checksums of the image and mask. |
 
 Saving the same image again updates its summary row and generated files. The plugin uses the image's SHA-256 checksum to match existing results.
+
+## Calculate the leaf dissection index (DI)
+
+Following @mu2024leaf, who cite @kincaid1983leaf, we calculate the dissection index as the blade perimeter divided by the circumference of a circle with the same area. A circle has DI = 1. Teeth and lobes can increase DI, as can elongation of the blade.
+
+$$
+\mathrm{DI} = \frac{P}{2\sqrt{\pi A}}
+$$
+
+Use `blade_area_px` for $A$. If the petiole was removed from the mask, use `perimeter_px` for $P$. When the outline has a petiole segment, use `left_length_px + right_length_px` plus the straight-line distance between the two blade bases. In `boundary.csv`, those bases are the last row marked `left` and the first row marked `right`. Using pixels for both measurements gives a unitless index.
+
+Set `output_dir` to the folder containing `leaf_teeth_summary.csv` and the per-image subfolders. Both examples print one DI per image.
+
+::: {.panel-tabset}
+
+### R
+
+```r
+output_dir <- "output"
+leaves <- read.csv(file.path(output_dir, "leaf_teeth_summary.csv"))
+
+leaves$DI <- vapply(seq_len(nrow(leaves)), function(i) {
+  leaf <- leaves[i, ]
+  boundary <- read.csv(file.path(output_dir, leaf$folder, "boundary.csv"))
+  perimeter <- leaf$perimeter_px
+  if ("petiole" %in% boundary$side) {
+    left <- tail(which(boundary$side == "left"), 1)
+    right <- which(boundary$side == "right")[1]
+    base_width <- sqrt((boundary$x_px[left] - boundary$x_px[right])^2 +
+                       (boundary$y_px[left] - boundary$y_px[right])^2)
+    perimeter <- leaf$left_length_px + leaf$right_length_px + base_width
+  }
+  perimeter / (2 * sqrt(pi * leaf$blade_area_px))
+}, numeric(1))
+
+print(leaves[c("image", "DI")], row.names = FALSE)
+```
+
+### Python
+
+```python
+import csv
+from math import hypot, pi, sqrt
+from pathlib import Path
+
+output_dir = Path("output")
+with (output_dir / "leaf_teeth_summary.csv").open(encoding="utf-8", newline="") as file:
+    for leaf in csv.DictReader(file):
+        boundary_path = output_dir / leaf["folder"] / "boundary.csv"
+        with boundary_path.open(encoding="utf-8", newline="") as boundary_file:
+            boundary = list(csv.DictReader(boundary_file))
+
+        perimeter = float(leaf["perimeter_px"])
+        if any(point["side"] == "petiole" for point in boundary):
+            left = next(point for point in reversed(boundary) if point["side"] == "left")
+            right = next(point for point in boundary if point["side"] == "right")
+            base_width = hypot(
+                float(left["x_px"]) - float(right["x_px"]),
+                float(left["y_px"]) - float(right["y_px"]),
+            )
+            perimeter = float(leaf["left_length_px"]) + float(leaf["right_length_px"]) + base_width
+
+        di = perimeter / (2 * sqrt(pi * float(leaf["blade_area_px"])))
+        print(leaf["image"], di)
+```
+
+:::
+
+## References
+
+::: {#refs}
+:::

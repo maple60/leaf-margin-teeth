@@ -1,5 +1,7 @@
 ---
 title: 計測値と出力
+bibliography: ../references.bib
+link-citations: true
 ---
 
 ## 鋸歯間の湾入
@@ -31,3 +33,75 @@ title: 計測値と出力
 | `metadata.yaml` | 基準点・鋸歯・損傷の入力座標（行、列）、設定、画像とマスクの SHA-256 など。 |
 
 同じ画像を保存し直すと、画像の SHA-256 で照合し、集計の該当行と画像ごとの生成ファイルを更新します。
+
+## 葉の切れ込み指数（DI）を求める
+
+切れ込み指数（dissection index, DI）は、葉身の周長を同じ面積の円の周長で割った値です。ここでは、@kincaid1983leaf を引用している @mu2024leaf の定義に従います。円では DI = 1 になります。鋸歯や裂片に加え、葉身の細長さも DI を大きくする要因です。
+
+$$
+\mathrm{DI} = \frac{P}{2\sqrt{\pi A}}
+$$
+
+葉身面積 $A$ には `blade_area_px` を使います。マスクから葉柄を除いた場合、周長 $P$ には `perimeter_px` を使います。輪郭に葉柄区間がある場合は、左右の葉縁長 `left_length_px + right_length_px` に、左右の葉身基部を結ぶ直線の長さを足します。基部の座標は `boundary.csv` の `left` の最後の行と `right` の最初の行にあります。周長と面積をピクセル単位で揃えれば、DI は単位を持ちません。
+
+`output_dir` に、`leaf_teeth_summary.csv` と画像ごとのサブフォルダがある出力先を指定します。どちらの例も画像ごとに DI を表示します。
+
+::: {.panel-tabset}
+
+### R
+
+```r
+output_dir <- "output"
+leaves <- read.csv(file.path(output_dir, "leaf_teeth_summary.csv"))
+
+leaves$DI <- vapply(seq_len(nrow(leaves)), function(i) {
+  leaf <- leaves[i, ]
+  boundary <- read.csv(file.path(output_dir, leaf$folder, "boundary.csv"))
+  perimeter <- leaf$perimeter_px
+  if ("petiole" %in% boundary$side) {
+    left <- tail(which(boundary$side == "left"), 1)
+    right <- which(boundary$side == "right")[1]
+    base_width <- sqrt((boundary$x_px[left] - boundary$x_px[right])^2 +
+                       (boundary$y_px[left] - boundary$y_px[right])^2)
+    perimeter <- leaf$left_length_px + leaf$right_length_px + base_width
+  }
+  perimeter / (2 * sqrt(pi * leaf$blade_area_px))
+}, numeric(1))
+
+print(leaves[c("image", "DI")], row.names = FALSE)
+```
+
+### Python
+
+```python
+import csv
+from math import hypot, pi, sqrt
+from pathlib import Path
+
+output_dir = Path("output")
+with (output_dir / "leaf_teeth_summary.csv").open(encoding="utf-8", newline="") as file:
+    for leaf in csv.DictReader(file):
+        boundary_path = output_dir / leaf["folder"] / "boundary.csv"
+        with boundary_path.open(encoding="utf-8", newline="") as boundary_file:
+            boundary = list(csv.DictReader(boundary_file))
+
+        perimeter = float(leaf["perimeter_px"])
+        if any(point["side"] == "petiole" for point in boundary):
+            left = next(point for point in reversed(boundary) if point["side"] == "left")
+            right = next(point for point in boundary if point["side"] == "right")
+            base_width = hypot(
+                float(left["x_px"]) - float(right["x_px"]),
+                float(left["y_px"]) - float(right["y_px"]),
+            )
+            perimeter = float(leaf["left_length_px"]) + float(leaf["right_length_px"]) + base_width
+
+        di = perimeter / (2 * sqrt(pi * float(leaf["blade_area_px"])))
+        print(leaf["image"], di)
+```
+
+:::
+
+## 参考文献
+
+::: {#refs}
+:::
