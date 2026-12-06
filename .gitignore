@@ -4,3 +4,6 @@ __pycache__/
 *.egg-info/
 output/
 leaf_margin_teeth.yaml
+
+/.quarto/
+**/*.quarto_ipynb
